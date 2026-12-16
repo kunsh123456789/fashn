@@ -18,8 +18,13 @@ const DEFAULT_PREFS = {
   onboarded: false,
 };
 
-let prefs = { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem("fashn.prefs") || "{}") };
-const savePrefs = () => localStorage.setItem("fashn.prefs", JSON.stringify(prefs));
+function loadPrefs() {
+  try { return JSON.parse(localStorage.getItem("fashn.prefs") || "{}"); } catch { return {}; }
+}
+let prefs = { ...DEFAULT_PREFS, ...loadPrefs() };
+const savePrefs = () => {
+  try { localStorage.setItem("fashn.prefs", JSON.stringify(prefs)); } catch { /* storage blocked: prefs last for this visit only */ }
+};
 
 /* ---------- daily rotation + "learning" ---------- */
 
