@@ -14,14 +14,14 @@ Then visit http://localhost:8000. On a desktop it shows inside a phone frame; on
 
 | Tab | What it is |
 |---|---|
-| **Style** | Style quiz: vibe chips, sizes, budget, thrift radius. Shown first the first time the page opens. |
-| **Today** | Today's fit on a tinted card with tappable hotspots (tap one for its name and price, tap the label to find it). ✕ = skip, ♥ = save, "Shop this fit" = thrift screen, plus a scrollable row of the pieces. |
+| **Today** | Opens first. Just the fit, full screen on its own tint. Tap any piece to slide up its details: close-up, price, nearby secondhand listings, directions. ✕ = show another, ♥ = save, "Shop this fit" = thrift screen. |
 | **Thrift** | A placeholder map of nearby stores plus a card for each item with listings, filtered by your radius and budget. |
 | **Widget** | Home-screen preview with a small (2×2) and a medium (4×2) widget. |
+| **Style** | Optional style quiz: vibes, sizes, budget, thrift radius. Saving re-ranks the fits. |
 
 ## Where to edit
 
-- `data.js`: all content. Add fits (drop an image in `assets/` and copy an entry), vibes, and stores. Each fit's `tint` is its card color. Each item's `pin` is where its hotspot sits on the image (x/y %), and `zoom` controls how tightly its thumbnail is cropped.
+- `data.js`: all content. Add fits (drop an image in `assets/` and copy an entry), vibes, and stores. Each fit's `tint` is the background color behind it. Each item's `pin` is where its hotspot sits on the image (x/y %), and `zoom` controls how tightly its thumbnail is cropped.
 - `styles.css`: the colors, radii and fonts are CSS variables at the top (`--bg`, `--ink`, `--accent`, `--font`, …).
 - `app.js`: the logic. `todaysFit()` handles the daily rotation, and `scoreFit()` is the placeholder "learns your style" scoring.
 

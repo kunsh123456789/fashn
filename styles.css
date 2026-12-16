@@ -92,7 +92,6 @@ h2 { font: 600 17px/1.2 var(--font-display); letter-spacing: -.01em; }
 .sub { color: var(--muted); margin-top: 8px; }
 .head { margin: 8px 0 20px; }
 .row { display: flex; justify-content: space-between; align-items: flex-end; }
-.footnote { text-align: center; color: var(--muted); font-size: 13px; margin-top: 20px; }
 
 .btn-primary {
   height: 52px;
@@ -120,7 +119,7 @@ h2 { font: 600 17px/1.2 var(--font-display); letter-spacing: -.01em; }
   transition: transform .15s;
 }
 .icon-btn:active { transform: scale(.92); }
-.icon-btn svg, .avatar svg, .tabs svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icon-btn svg, .tabs svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #like-btn.on { color: #ff3b5c; }
 #like-btn.on svg { fill: currentColor; }
 
@@ -137,16 +136,6 @@ h2 { font: 600 17px/1.2 var(--font-display); letter-spacing: -.01em; }
 .pill.ghost { background: rgba(255,255,255,.55); backdrop-filter: blur(10px); font-weight: 500; }
 
 .link { color: var(--accent); font-weight: 600; font-size: 14px; }
-
-.avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--surface);
-  display: grid;
-  place-items: center;
-  box-shadow: var(--shadow);
-}
 
 /* toast that floats up from a button */
 .pop {
@@ -206,113 +195,134 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 26p
 input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
 
 .sticky-cta { position: sticky; bottom: 96px; margin: 0 -20px; padding: 24px 20px 0; background: linear-gradient(transparent, var(--bg) 40%); }
-.screen:has(.tabs.hidden) .sticky-cta { bottom: 0; padding-bottom: 28px; }
-.screen:has(.tabs.hidden) .view { padding-bottom: 0; }
 
-/* ---------- 2. today's fit ---------- */
 
-.hero {
-  position: relative;
-  border-radius: var(--radius-lg);
-  background: var(--tint);
-  overflow: hidden;
-  aspect-ratio: 1 / 1.5;
-  transition: background .4s;
-}
-.hero-top {
+/* ---------- 2. today's fit (the home screen of the app) ---------- */
+
+/* the whole screen takes on the fit's tint */
+.screen:has(.today.active) { background: var(--tint); }
+.screen:has(.today.active) .status-bar { background: none; }
+
+.view.today.active { display: flex; flex-direction: column; height: 100%; padding: 58px 0 104px; }
+.today-head { display: flex; justify-content: space-between; align-items: flex-end; padding: 6px 20px 0; }
+.today-head h1 { font-size: 26px; }
+
+/* The stage keeps the image's own proportions so hotspots line up.
+   It is a bit taller than the area and pulled up, trimming the white space around the flat-lays. */
+.fit-area { position: relative; flex: 1; overflow: hidden; }
+.stage {
   position: absolute;
-  inset: 14px 14px auto;
-  z-index: 3;
-  display: flex;
-  justify-content: space-between;
+  top: -9%;
+  left: 50%;
+  height: 114%;
+  aspect-ratio: 1125 / 2000;
+  transform: translateX(-50%);
+  background: var(--tint);   /* the transform isolates blending, so the img multiplies onto this */
 }
-/* The stage has the image's own proportions so hotspots line up.
-   It is narrowed and pulled up to trim the white space around the flat-lays. */
-.stage { position: relative; width: 74%; margin: -5% auto 0; }
-.stage img { width: 100%; display: block; mix-blend-mode: multiply; }
+.stage img { width: 100%; height: 100%; display: block; mix-blend-mode: multiply; filter: brightness(1.04) contrast(1.06); /* pushes off-white photo backgrounds to pure white */ }
 
-.hero-bar {
-  position: absolute;
-  inset: auto 0 0;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 40px 14px 16px;
-  background: linear-gradient(transparent, color-mix(in srgb, var(--tint) 92%, transparent) 45%);
-}
-
-/* hotspots */
+/* hotspots: a big invisible tap target with a small dot in the middle */
 .spot {
   position: absolute;
   z-index: 2;
-  width: 26px;
-  height: 26px;
-  margin: -13px 0 0 -13px;
+  width: 60px;
+  height: 60px;
+  margin: -30px 0 0 -30px;
   border-radius: 50%;
-  background: rgba(255,255,255,.9);
-  box-shadow: 0 2px 8px rgba(0,0,0,.2);
   display: grid;
   place-items: center;
 }
-.spot::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
-.spot::after {
+.spot i {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.92);
+  box-shadow: 0 2px 8px rgba(0,0,0,.2);
+  display: grid;
+  place-items: center;
+  transition: transform .15s;
+}
+.spot i::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+.spot i::after {
   content: "";
   position: absolute;
   inset: -5px;
   border-radius: 50%;
-  border: 2px solid rgba(255,255,255,.8);
-  animation: ring 2s ease-out infinite;
+  border: 2px solid rgba(255,255,255,.85);
+  animation: ring 2.2s ease-out infinite;
 }
-@keyframes ring { from { transform: scale(.7); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
-.spot.open::before { background: var(--accent); }
+@keyframes ring { from { transform: scale(.7); opacity: 1; } to { transform: scale(1.45); opacity: 0; } }
+.spot:hover i, .spot.active i { transform: scale(1.2); }
+.spot.active i::before { background: var(--accent); }
 
-.spot-label {
+.hint {
   position: absolute;
-  z-index: 4;
-  transform: translate(-50%, calc(-100% - 20px));
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.7);
+  backdrop-filter: blur(10px);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
+  transition: opacity .3s;
 }
-.spot-label small { color: var(--muted); font-weight: 500; }
+.hint.gone { opacity: 0; pointer-events: none; }
 
-.section-head { display: flex; justify-content: space-between; align-items: baseline; margin: 26px 0 12px; }
+.fit-actions { display: flex; justify-content: center; align-items: center; gap: 12px; padding: 12px 20px 0; }
 
-.carousel {
-  display: flex;
-  gap: 12px;
-  margin: 0 -20px;
-  padding: 0 20px 4px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scroll-padding: 0 20px;
-  scrollbar-width: none;
+/* ---------- piece details sheet ---------- */
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(0,0,0,.3);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s;
 }
-.carousel::-webkit-scrollbar { display: none; }
-.item-card {
-  flex: 0 0 132px;
-  scroll-snap-align: start;
-  text-align: left;
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 31;
+  max-height: 78%;
+  overflow-y: auto;
+  padding: 10px 20px 34px;
+  border-radius: 28px 28px 0 0;
+  background: var(--surface);
+  box-shadow: 0 -10px 40px rgba(0,0,0,.15);
+  transform: translateY(105%);
+  transition: transform .32s cubic-bezier(.2,.8,.2,1);
 }
+.screen.sheet-open .scrim { opacity: 1; pointer-events: auto; }
+.screen.sheet-open .sheet { transform: none; }
+
+.grabber { display: block; width: 38px; height: 5px; margin: 0 auto 14px; border-radius: 3px; background: var(--hair); }
+.sheet-head { display: flex; gap: 14px; align-items: center; margin-bottom: 20px; }
+.sheet-head .thumb { width: 96px; height: 96px; flex: none; border-radius: 18px; }
+.sheet-title { flex: 1; }
+.sheet-title h2 { font-size: 21px; margin-bottom: 4px; }
+.sheet-price { font-size: 14px; color: var(--muted); }
+.sheet-price b { color: var(--ink); font-weight: 600; }
+.close { align-self: flex-start; width: 32px; height: 32px; border-radius: 50%; background: var(--bg); display: grid; place-items: center; }
+.close svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.sheet-label { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 2px; }
+#sheet-listings { margin-bottom: 20px; }
+.tag { font-size: 11px; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); padding: 2px 7px; border-radius: 999px; }
+.sheet-all { display: block; margin: 14px auto 0; }
+
 .thumb {
   border-radius: 16px;
   background-color: var(--tint);
   background-repeat: no-repeat;
   background-blend-mode: multiply;
 }
-.item-card .thumb { width: 132px; height: 132px; margin-bottom: 8px; }
-.item-card .name { font-size: 13px; font-weight: 500; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.item-card .from { font-size: 13px; color: var(--muted); margin-top: 2px; }
-.item-card .from b { color: var(--ink); font-weight: 600; }
 
 /* ---------- 3. thrift finds ---------- */
 
@@ -359,7 +369,8 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 0; bo
 .find-head .thumb { width: 56px; height: 56px; flex: none; border-radius: 12px; }
 .find-head h3 { font-size: 15px; font-weight: 600; }
 .find-head p { font-size: 13px; color: var(--muted); }
-.listing { display: flex; align-items: center; gap: 10px; padding: 11px 0 3px; border-top: 1px solid var(--hair); margin-top: 8px; font-size: 14px; }
+.listing { display: flex; align-items: center; gap: 10px; padding: 12px 0 4px; border-top: 1px solid var(--hair); margin-top: 8px; font-size: 14px; }
+#sheet-listings .listing:first-child { border-top: 0; }
 .listing .store { flex: 1; font-weight: 500; }
 .listing .dist { color: var(--muted); font-size: 13px; }
 .listing .price { font-weight: 600; min-width: 36px; text-align: right; }
@@ -430,7 +441,6 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 0; bo
   backdrop-filter: blur(20px) saturate(1.6);
   box-shadow: 0 8px 30px rgba(0,0,0,.12);
 }
-.tabs.hidden { display: none; }
 .tabs button {
   display: flex;
   flex-direction: column;

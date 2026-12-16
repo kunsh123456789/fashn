@@ -28,7 +28,7 @@
         <!-- ============ 1. STYLE QUIZ / ONBOARDING ============ -->
         <section class="view" data-view="style">
           <header class="head">
-            <p class="eyebrow" id="style-step">Let's get started</p>
+            <p class="eyebrow">Personalize your fits</p>
             <h1>What's your style?</h1>
             <p class="sub">Pick a few vibes. We'll learn the rest from what you save and skip.</p>
           </header>
@@ -64,48 +64,37 @@
           </div>
 
           <div class="sticky-cta">
-            <button class="btn-primary wide" id="save-style">Continue</button>
+            <button class="btn-primary wide" id="save-style">Save</button>
           </div>
         </section>
 
-        <!-- ============ 2. TODAY'S FIT ============ -->
-        <section class="view" data-view="today">
-          <header class="head row">
+        <!-- ============ 2. TODAY'S FIT (opens first) ============ -->
+        <section class="view today" data-view="today">
+          <header class="today-head">
             <div>
               <p class="eyebrow" id="today-date">Wednesday, Dec 16</p>
               <h1>Today's fit</h1>
             </div>
-            <button class="avatar" data-go="style" title="Your style">
-              <svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.5"/><path d="M5 20c1-3.5 3.8-5 7-5s6 1.5 7 5"/></svg>
-            </button>
+            <span class="pill" id="fit-vibe">Baggy denim</span>
           </header>
 
-          <div class="hero" id="hero">
-            <div class="hero-top">
-              <span class="pill" id="fit-vibe">baggy denim</span>
-              <span class="pill ghost" id="fit-count">1 / 2</span>
-            </div>
+          <!-- the outfit itself: hotspots on each piece are added by app.js -->
+          <div class="fit-area" id="fit-area">
             <div class="stage" id="stage">
               <img id="fit-img" alt="Today's outfit flat-lay" />
             </div>
-            <div class="hero-bar">
-              <button class="icon-btn" id="skip-btn" title="Not for me">
-                <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
-              </button>
-              <button class="btn-primary" id="shop-btn">Shop this fit · <span id="fit-total">$0</span></button>
-              <button class="icon-btn" id="like-btn" title="Save">
-                <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
-              </button>
-            </div>
+            <p class="hint" id="hint">Tap a piece for details</p>
           </div>
 
-          <div class="section-head">
-            <h2>In this fit</h2>
-            <button class="link" id="next-btn">Show another →</button>
+          <div class="fit-actions">
+            <button class="icon-btn" id="skip-btn" title="Show me another">
+              <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+            <button class="btn-primary" id="shop-btn">Shop this fit · <span id="fit-total">$0</span></button>
+            <button class="icon-btn" id="like-btn" title="Save">
+              <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+            </button>
           </div>
-          <div class="carousel" id="item-row"></div>
-
-          <p class="footnote" id="rotation-note">A new fit drops tomorrow at 6am.</p>
         </section>
 
         <!-- ============ 3. THRIFT FINDS NEAR ME ============ -->
@@ -151,6 +140,27 @@
         </section>
 
       </main>
+
+      <!-- piece details: slides up when you tap a piece -->
+      <div class="scrim" id="scrim"></div>
+      <aside class="sheet" id="sheet" aria-hidden="true">
+        <span class="grabber"></span>
+        <div class="sheet-head">
+          <div class="thumb" id="sheet-thumb"></div>
+          <div class="sheet-title">
+            <p class="eyebrow" id="sheet-count">Piece 1 of 6</p>
+            <h2 id="sheet-name">Piece name</h2>
+            <p class="sheet-price" id="sheet-price"></p>
+          </div>
+          <button class="close" id="sheet-close" aria-label="Close">
+            <svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>
+          </button>
+        </div>
+        <h3 class="sheet-label">Secondhand near you</h3>
+        <div id="sheet-listings"></div>
+        <button class="btn-primary wide" id="sheet-directions">Get directions</button>
+        <button class="link sheet-all" id="sheet-all">See all thrift finds for this fit</button>
+      </aside>
 
       <!-- floating tab bar -->
       <nav class="tabs">

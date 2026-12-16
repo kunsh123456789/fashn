@@ -67,6 +67,13 @@ const fmtDate = (opts) => new Date().toLocaleDateString("en-US", opts);
 const cheapest = (item) => Math.min(...item.finds.map((f) => f.price));
 const fitTotal = (fit) => fit.items.reduce((sum, it) => sum + cheapest(it), 0);
 
+// Listings for one item that fit the user's radius + budget, closest first.
+const findsFor = (item) =>
+  item.finds
+    .map((f) => ({ ...f, ...STORES[f.store] }))
+    .filter((f) => f.miles <= prefs.radius && f.price <= prefs.budget)
+    .sort((a, b) => a.miles - b.miles);
+
 // Background style that crops one item out of the flat-lay, centred on its pin.
 function cropStyle(fit, item, size) {
   const w = size * item.zoom;      // rendered image width
@@ -88,9 +95,9 @@ function pop(el, text) {
 /* ---------- navigation ---------- */
 
 function go(view) {
+  closeSheet();
   $$(".view").forEach((v) => v.classList.toggle("active", v.dataset.view === view));
   $$(".tabs button").forEach((b) => b.classList.toggle("active", b.dataset.go === view));
-  $(".tabs").classList.toggle("hidden", view === "style" && !prefs.onboarded);
   $(".views").scrollTop = 0;
   render(view);
 }
@@ -114,9 +121,6 @@ function setFill(input) {
 }
 
 function renderStyle() {
-  $("#style-step").textContent = prefs.onboarded ? "Your preferences" : "Let's get started";
-  $("#save-style").textContent = prefs.onboarded ? "Save changes" : "Continue";
-
   $("#vibe-chips").innerHTML = VIBES.map(
     (v) => `<button class="chip ${prefs.vibes.includes(v) ? "on" : ""}" data-v="${v}">${nice(v)}</button>`
   ).join("");
@@ -155,7 +159,7 @@ $("#save-style").addEventListener("click", () => {
   prefs.onboarded = true;
   offset = 0;
   savePrefs();
-  go("today");
+  go("today");   // straight back to the (re-ranked) fit
 });
 
 /* ---------- 2. today's fit ---------- */
@@ -163,64 +167,73 @@ $("#save-style").addEventListener("click", () => {
 function renderToday(fit) {
   $("#today-date").textContent = fmtDate({ weekday: "long", month: "short", day: "numeric" });
   $("#fit-vibe").textContent = nice(fit.vibe);
-  $("#fit-count").textContent = `${ranked().indexOf(fit) + 1} / ${FITS.length}`;
   $("#fit-img").src = fit.image;
   $("#fit-total").textContent = "$" + fitTotal(fit);
   $("#like-btn").classList.toggle("on", prefs.saved.includes(fit.id));
 
-  // hotspots on the photo
-  $$(".spot, .spot-label", $("#stage")).forEach((el) => el.remove());
+  // one tappable hotspot per piece
+  $$(".spot", $("#stage")).forEach((el) => el.remove());
   fit.items.forEach((item, i) => {
     const spot = document.createElement("button");
     spot.className = "spot";
     spot.style.left = item.pin.x + "%";
     spot.style.top = item.pin.y + "%";
     spot.setAttribute("aria-label", item.name);
-    spot.onclick = (e) => { e.stopPropagation(); toggleLabel(spot, item, i); };
+    spot.innerHTML = "<i></i>";
+    spot.onclick = () => openSheet(i);
     $("#stage").appendChild(spot);
   });
-
-  // item carousel
-  $("#item-row").innerHTML = fit.items
-    .map(
-      (item, i) => `<button class="item-card" data-i="${i}">
-        <div class="thumb" style="${cropStyle(fit, item, 132)}"></div>
-        <div class="name">${nice(item.name)}</div>
-        <div class="from">from <b>$${cheapest(item)}</b></div>
-      </button>`
-    )
-    .join("");
-  $$("#item-row .item-card").forEach((c) => c.addEventListener("click", () => openThriftFor(+c.dataset.i)));
-
-  $("#rotation-note").textContent =
-    offset === 0 ? "A new fit drops tomorrow at 6am." : "Browsing alternates · today's pick is still saved.";
 }
 
-// Tap a hotspot: show a label pill above it; tap the label to see thrift finds.
-function toggleLabel(spot, item, i) {
-  const wasOpen = spot.classList.contains("open");
-  $$(".spot", $("#stage")).forEach((s) => s.classList.remove("open"));
-  $(".spot-label", $("#stage"))?.remove();
-  if (wasOpen) return;
-  spot.classList.add("open");
-  const label = document.createElement("button");
-  label.className = "spot-label";
-  label.style.left = Math.min(Math.max(item.pin.x, 24), 76) + "%";
-  label.style.top = item.pin.y + "%";
-  label.innerHTML = `${nice(item.name)} <small>$${cheapest(item)} →</small>`;
-  label.onclick = (e) => { e.stopPropagation(); openThriftFor(i); };
-  $("#stage").appendChild(label);
-}
-$("#hero").addEventListener("click", () => {
-  $$(".spot", $("#stage")).forEach((s) => s.classList.remove("open"));
-  $(".spot-label", $("#stage"))?.remove();
-});
+/* ---------- piece details sheet ---------- */
 
-$("#next-btn").addEventListener("click", () => { offset++; render("today"); $(".views").scrollTop = 0; });
-$("#shop-btn").addEventListener("click", (e) => { e.stopPropagation(); go("thrift"); });
+function openSheet(i) {
+  const fit = todaysFit();
+  const item = fit.items[i];
+  const finds = findsFor(item);
+
+  $$(".spot", $("#stage")).forEach((s, n) => s.classList.toggle("active", n === i));
+  $("#hint").classList.add("gone");
+
+  $("#sheet-thumb").style.cssText = cropStyle(fit, item, 96);
+  $("#sheet-count").textContent = `Piece ${i + 1} of ${fit.items.length}`;
+  $("#sheet-name").textContent = nice(item.name);
+  $("#sheet-price").innerHTML = finds.length
+    ? `From <b>$${Math.min(...finds.map((f) => f.price))}</b> · ${finds.length} nearby`
+    : "None nearby yet";
+
+  $("#sheet-listings").innerHTML = finds.length
+    ? finds.map((f, n) => `<div class="listing">
+          <span class="store">${f.name}</span>
+          ${n === 0 ? `<span class="tag">Closest</span>` : ""}
+          <span class="dist">${f.miles} mi</span>
+          <span class="price">$${f.price}</span>
+        </div>`).join("")
+    : `<p class="empty">Nothing within ${prefs.radius} mi under $${prefs.budget}. Try widening it in Style.</p>`;
+
+  const dir = $("#sheet-directions");
+  dir.hidden = !finds.length;
+  if (finds.length) dir.textContent = `Directions to ${finds[0].name}`;
+  dir.onclick = () => pop(dir, "Opens Maps in the real app");
+  $("#sheet-all").onclick = () => openThriftFor(i);
+
+  $(".screen").classList.add("sheet-open");
+  $("#sheet").setAttribute("aria-hidden", "false");
+}
+
+function closeSheet() {
+  $(".screen").classList.remove("sheet-open");
+  $("#sheet").setAttribute("aria-hidden", "true");
+  $$(".spot", $("#stage")).forEach((s) => s.classList.toggle("active", false));
+}
+
+$("#scrim").addEventListener("click", closeSheet);
+$("#sheet-close").addEventListener("click", closeSheet);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
+
+$("#shop-btn").addEventListener("click", () => go("thrift"));
 
 $("#like-btn").addEventListener("click", (e) => {
-  e.stopPropagation();
   const fit = todaysFit();
   const btn = e.currentTarget;
   if (prefs.saved.includes(fit.id)) {
@@ -236,7 +249,6 @@ $("#like-btn").addEventListener("click", (e) => {
 });
 
 $("#skip-btn").addEventListener("click", (e) => {
-  e.stopPropagation();
   learn(todaysFit(), -1);
   pop(e.currentTarget, "Got it");
   setTimeout(() => { offset++; render("today"); }, 350);
@@ -268,10 +280,7 @@ function renderThrift(fit) {
 
   $("#thrift-list").innerHTML = fit.items
     .map((item, i) => {
-      const finds = item.finds
-        .map((f) => ({ ...f, ...STORES[f.store] }))
-        .filter((f) => f.miles <= prefs.radius && f.price <= prefs.budget)
-        .sort((a, b) => a.miles - b.miles);
+      const finds = findsFor(item);
       return `<article class="find-card ${i === focusItem ? "focus" : ""}" id="find-${i}">
         <div class="find-head">
           <div class="thumb" style="${cropStyle(fit, item, 56)}"></div>
@@ -319,4 +328,5 @@ const tick = () => {
 tick();
 setInterval(tick, 10000);
 
-go(prefs.onboarded ? "today" : "style");
+// The daily fit is the first thing you see. The style quiz lives under the Style tab.
+go("today");
