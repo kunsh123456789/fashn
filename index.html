@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>fashn — daily fit mockup</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Special+Elite&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="phone">
+    <div class="screen">
+
+      <!-- fake status bar -->
+      <div class="status-bar">
+        <span id="clock">9:41</span>
+        <span class="notch"></span>
+        <span>●●● ▮</span>
+      </div>
+
+      <main class="views">
+
+        <!-- ============ 1. STYLE QUIZ / ONBOARDING ============ -->
+        <section class="view" id="view-style" data-view="style">
+          <header class="page-head">
+            <p class="kicker">step 1 of 1</p>
+            <h1 class="scrawl">what's your vibe?</h1>
+            <p class="type-note">pick as many as you like. we'll learn the rest from what you save &amp; skip.</p>
+          </header>
+
+          <div class="chip-grid" id="vibe-chips"><!-- filled by app.js --></div>
+
+          <div class="paper-card">
+            <span class="tape"></span>
+            <h2 class="label">sizes</h2>
+            <div class="row">
+              <span class="type-note">tops</span>
+              <div class="seg" id="size-top" data-pref="sizeTop">
+                <button>S</button><button>M</button><button>L</button><button>XL</button>
+              </div>
+            </div>
+            <div class="row">
+              <span class="type-note">waist</span>
+              <div class="seg" id="size-waist" data-pref="sizeWaist">
+                <button>28</button><button>30</button><button>32</button><button>34</button><button>36</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="paper-card tilt-r">
+            <span class="tape"></span>
+            <h2 class="label">budget per piece</h2>
+            <input type="range" id="budget" min="5" max="80" step="5" />
+            <p class="scrawl small">up to $<span id="budget-out"></span></p>
+
+            <h2 class="label">how far will you thrift?</h2>
+            <input type="range" id="radius" min="1" max="25" step="1" />
+            <p class="scrawl small"><span id="radius-out"></span> miles</p>
+          </div>
+
+          <button class="stamp-btn" id="save-style">build my closet →</button>
+        </section>
+
+        <!-- ============ 2. TODAY'S FIT ============ -->
+        <section class="view" id="view-today" data-view="today">
+          <header class="page-head row-between">
+            <div>
+              <p class="kicker" id="today-date">wed, dec 16</p>
+              <h1 class="scrawl">today's fit</h1>
+            </div>
+            <span class="sticker" id="fit-vibe">baggy denim</span>
+          </header>
+
+          <div class="collage" id="collage">
+            <span class="tape tape-tl"></span>
+            <span class="tape tape-br"></span>
+            <div class="stage" id="stage">
+              <img id="fit-img" alt="Today's outfit flat-lay" />
+              <!-- numbered pins are added by app.js -->
+            </div>
+          </div>
+
+          <ol class="item-list" id="item-list"><!-- filled by app.js --></ol>
+
+          <div class="actions">
+            <button class="round-btn" id="skip-btn" title="Not my style">✕</button>
+            <button class="stamp-btn small" id="next-btn">show another</button>
+            <button class="round-btn heart" id="like-btn" title="Save this fit">♥</button>
+          </div>
+          <p class="type-note center" id="rotation-note">new fit drops tomorrow at 6am</p>
+        </section>
+
+        <!-- ============ 3. THRIFT FINDS NEAR ME ============ -->
+        <section class="view" id="view-thrift" data-view="thrift">
+          <header class="page-head">
+            <p class="kicker" id="thrift-radius">within 5 mi of you</p>
+            <h1 class="scrawl">find it secondhand</h1>
+          </header>
+
+          <!-- placeholder map: swap for Mapbox / Google Maps / Apple MapKit JS -->
+          <div class="map-sketch" id="map">
+            <span class="tape tape-tl"></span>
+            <span class="you-pin">you</span>
+            <!-- store pins added by app.js -->
+          </div>
+
+          <div id="thrift-list"><!-- filled by app.js --></div>
+        </section>
+
+        <!-- ============ 4. HOME-SCREEN WIDGET PREVIEW ============ -->
+        <section class="view view-dark" id="view-widget" data-view="widget">
+          <div class="home-screen">
+            <p class="home-hint">home screen preview</p>
+
+            <div class="home-row">
+              <!-- small 2x2 widget -->
+              <div class="widget widget-sm" id="widget-sm">
+                <img class="w-img" alt="" />
+                <span class="w-title">today's fit</span>
+              </div>
+              <!-- app icon filler -->
+              <div class="icon-grid two">
+                <span class="app-icon"></span><span class="app-icon"></span>
+                <span class="app-icon"></span><span class="app-icon"></span>
+              </div>
+            </div>
+
+            <!-- medium 4x2 widget -->
+            <div class="widget widget-md" id="widget-md">
+              <img class="w-img" alt="" />
+              <div class="w-body">
+                <span class="w-date"></span>
+                <span class="w-title">today's fit</span>
+                <ul class="w-items"></ul>
+                <span class="w-thrift"></span>
+              </div>
+            </div>
+
+            <div class="icon-grid">
+              <span class="app-icon"></span><span class="app-icon"></span>
+              <span class="app-icon"></span><span class="app-icon"></span>
+              <span class="app-icon"></span><span class="app-icon"></span>
+              <span class="app-icon"></span><span class="app-icon"></span>
+            </div>
+
+            <div class="dock">
+              <span class="app-icon"></span><span class="app-icon"></span>
+              <span class="app-icon"></span><span class="app-icon"></span>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- bottom tab bar -->
+      <nav class="tabs">
+        <button data-go="today">today</button>
+        <button data-go="thrift">thrift</button>
+        <button data-go="widget">widget</button>
+        <button data-go="style">my style</button>
+      </nav>
+
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
