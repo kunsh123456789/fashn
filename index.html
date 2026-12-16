@@ -4,163 +4,168 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>fashn — daily fit mockup</title>
-  <meta name="claude:search" content="A clickable phone mockup of a daily outfit app styled like a paper scrapbook. It shows a style quiz, today's outfit as a flat-lay collage with numbered stickers, nearby thrift-store listings for each piece, and a home-screen widget preview. Similar to a lookbook or outfit-of-the-day app." />
+  <meta name="claude:search" content="A clickable phone mockup of a daily outfit app with a clean, modern shopping-app design. It shows a style quiz, today's outfit as a flat-lay photo with tappable hotspots, nearby thrift-store listings for each piece, and a home-screen widget preview. Similar to an outfit-of-the-day or lookbook app." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Special+Elite&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="phone">
     <div class="screen">
 
-      <!-- fake status bar -->
       <div class="status-bar">
         <span id="clock">9:41</span>
-        <span class="notch"></span>
-        <span>●●● ▮</span>
+        <span class="island"></span>
+        <span class="status-icons">
+          <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+          <svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="16" height="8" rx="2"/><rect x="23" y="4" width="1.5" height="4" rx=".75" opacity=".4"/></svg>
+        </span>
       </div>
 
       <main class="views">
 
         <!-- ============ 1. STYLE QUIZ / ONBOARDING ============ -->
-        <section class="view" id="view-style" data-view="style">
-          <header class="page-head">
-            <p class="kicker">step 1 of 1</p>
-            <h1 class="scrawl">what's your vibe?</h1>
-            <p class="type-note">pick as many as you like. we'll learn the rest from what you save &amp; skip.</p>
+        <section class="view" data-view="style">
+          <header class="head">
+            <p class="eyebrow" id="style-step">Let's get started</p>
+            <h1>What's your style?</h1>
+            <p class="sub">Pick a few vibes. We'll learn the rest from what you save and skip.</p>
           </header>
 
-          <div class="chip-grid" id="vibe-chips"><!-- filled by app.js --></div>
+          <div class="chips" id="vibe-chips"></div>
 
-          <div class="paper-card">
-            <span class="tape"></span>
-            <h2 class="label">sizes</h2>
-            <div class="row">
-              <span class="type-note">tops</span>
-              <div class="seg" id="size-top" data-pref="sizeTop">
+          <div class="group">
+            <h2>Sizes</h2>
+            <div class="field">
+              <span>Tops</span>
+              <div class="seg" data-pref="sizeTop">
                 <button>S</button><button>M</button><button>L</button><button>XL</button>
               </div>
             </div>
-            <div class="row">
-              <span class="type-note">waist</span>
-              <div class="seg" id="size-waist" data-pref="sizeWaist">
+            <div class="field">
+              <span>Waist</span>
+              <div class="seg" data-pref="sizeWaist">
                 <button>28</button><button>30</button><button>32</button><button>34</button><button>36</button>
               </div>
             </div>
           </div>
 
-          <div class="paper-card tilt-r">
-            <span class="tape"></span>
-            <h2 class="label">budget per piece</h2>
-            <input type="range" id="budget" min="5" max="80" step="5" />
-            <p class="scrawl small">up to $<span id="budget-out"></span></p>
-
-            <h2 class="label">how far will you thrift?</h2>
-            <input type="range" id="radius" min="1" max="25" step="1" />
-            <p class="scrawl small"><span id="radius-out"></span> miles</p>
+          <div class="group">
+            <h2>Thrifting</h2>
+            <div class="field col">
+              <div class="field-top"><span>Budget per piece</span><b>$<span id="budget-out"></span></b></div>
+              <input type="range" id="budget" min="5" max="80" step="5" />
+            </div>
+            <div class="field col">
+              <div class="field-top"><span>Search radius</span><b><span id="radius-out"></span> mi</b></div>
+              <input type="range" id="radius" min="1" max="25" step="1" />
+            </div>
           </div>
 
-          <button class="stamp-btn" id="save-style">build my closet →</button>
+          <div class="sticky-cta">
+            <button class="btn-primary wide" id="save-style">Continue</button>
+          </div>
         </section>
 
         <!-- ============ 2. TODAY'S FIT ============ -->
-        <section class="view" id="view-today" data-view="today">
-          <header class="page-head row-between">
+        <section class="view" data-view="today">
+          <header class="head row">
             <div>
-              <p class="kicker" id="today-date">wed, dec 16</p>
-              <h1 class="scrawl">today's fit</h1>
+              <p class="eyebrow" id="today-date">Wednesday, Dec 16</p>
+              <h1>Today's fit</h1>
             </div>
-            <span class="sticker" id="fit-vibe">baggy denim</span>
+            <button class="avatar" data-go="style" title="Your style">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.5"/><path d="M5 20c1-3.5 3.8-5 7-5s6 1.5 7 5"/></svg>
+            </button>
           </header>
 
-          <div class="collage" id="collage">
-            <span class="tape tape-tl"></span>
-            <span class="tape tape-br"></span>
+          <div class="hero" id="hero">
+            <div class="hero-top">
+              <span class="pill" id="fit-vibe">baggy denim</span>
+              <span class="pill ghost" id="fit-count">1 / 2</span>
+            </div>
             <div class="stage" id="stage">
               <img id="fit-img" alt="Today's outfit flat-lay" />
-              <!-- numbered pins are added by app.js -->
+            </div>
+            <div class="hero-bar">
+              <button class="icon-btn" id="skip-btn" title="Not for me">
+                <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+              </button>
+              <button class="btn-primary" id="shop-btn">Shop this fit · <span id="fit-total">$0</span></button>
+              <button class="icon-btn" id="like-btn" title="Save">
+                <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+              </button>
             </div>
           </div>
 
-          <ol class="item-list" id="item-list"><!-- filled by app.js --></ol>
-
-          <div class="actions">
-            <button class="round-btn" id="skip-btn" title="Not my style">✕</button>
-            <button class="stamp-btn small" id="next-btn">show another</button>
-            <button class="round-btn heart" id="like-btn" title="Save this fit">♥</button>
+          <div class="section-head">
+            <h2>In this fit</h2>
+            <button class="link" id="next-btn">Show another →</button>
           </div>
-          <p class="type-note center" id="rotation-note">new fit drops tomorrow at 6am</p>
+          <div class="carousel" id="item-row"></div>
+
+          <p class="footnote" id="rotation-note">A new fit drops tomorrow at 6am.</p>
         </section>
 
         <!-- ============ 3. THRIFT FINDS NEAR ME ============ -->
-        <section class="view" id="view-thrift" data-view="thrift">
-          <header class="page-head">
-            <p class="kicker" id="thrift-radius">within 5 mi of you</p>
-            <h1 class="scrawl">find it secondhand</h1>
+        <section class="view" data-view="thrift">
+          <header class="head">
+            <p class="eyebrow" id="thrift-meta">Within 5 mi · under $25</p>
+            <h1>Thrift nearby</h1>
           </header>
 
           <!-- placeholder map: swap for Mapbox / Google Maps / Apple MapKit JS -->
-          <div class="map-sketch" id="map">
-            <span class="tape tape-tl"></span>
-            <span class="you-pin">you</span>
-            <!-- store pins added by app.js -->
+          <div class="map" id="map">
+            <span class="park"></span>
+            <span class="you"></span>
           </div>
 
-          <div id="thrift-list"><!-- filled by app.js --></div>
+          <div id="thrift-list"></div>
         </section>
 
         <!-- ============ 4. HOME-SCREEN WIDGET PREVIEW ============ -->
-        <section class="view view-dark" id="view-widget" data-view="widget">
-          <div class="home-screen">
-            <p class="home-hint">home screen preview</p>
+        <section class="view wallpaper" data-view="widget">
+          <p class="home-hint">Home Screen preview</p>
 
-            <div class="home-row">
-              <!-- small 2x2 widget -->
-              <div class="widget widget-sm" id="widget-sm">
-                <img class="w-img" alt="" />
-                <span class="w-title">today's fit</span>
-              </div>
-              <!-- app icon filler -->
-              <div class="icon-grid two">
-                <span class="app-icon"></span><span class="app-icon"></span>
-                <span class="app-icon"></span><span class="app-icon"></span>
-              </div>
-            </div>
-
-            <!-- medium 4x2 widget -->
-            <div class="widget widget-md" id="widget-md">
+          <div class="home-row">
+            <div class="widget w-sm">
               <img class="w-img" alt="" />
-              <div class="w-body">
-                <span class="w-date"></span>
-                <span class="w-title">today's fit</span>
-                <ul class="w-items"></ul>
-                <span class="w-thrift"></span>
-              </div>
+              <span class="w-tag">Today</span>
             </div>
+            <div class="icons two"><i></i><i></i><i></i><i></i></div>
+          </div>
 
-            <div class="icon-grid">
-              <span class="app-icon"></span><span class="app-icon"></span>
-              <span class="app-icon"></span><span class="app-icon"></span>
-              <span class="app-icon"></span><span class="app-icon"></span>
-              <span class="app-icon"></span><span class="app-icon"></span>
-            </div>
-
-            <div class="dock">
-              <span class="app-icon"></span><span class="app-icon"></span>
-              <span class="app-icon"></span><span class="app-icon"></span>
+          <div class="widget w-md">
+            <img class="w-img" alt="" />
+            <div class="w-body">
+              <span class="w-date"></span>
+              <span class="w-title">Today's fit</span>
+              <ul class="w-items"></ul>
+              <span class="w-total"></span>
             </div>
           </div>
+
+          <div class="icons"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="dock icons"><i></i><i></i><i></i><i></i></div>
         </section>
 
       </main>
 
-      <!-- bottom tab bar -->
+      <!-- floating tab bar -->
       <nav class="tabs">
-        <button data-go="today">today</button>
-        <button data-go="thrift">thrift</button>
-        <button data-go="widget">widget</button>
-        <button data-go="style">my style</button>
+        <button data-go="today">
+          <svg viewBox="0 0 24 24"><path d="M12 7.5a2 2 0 1 0-2-2M12 7.5V9l9 7H3l9-7"/></svg>Today
+        </button>
+        <button data-go="thrift">
+          <svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg>Thrift
+        </button>
+        <button data-go="widget">
+          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></svg>Widget
+        </button>
+        <button data-go="style">
+          <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Style
+        </button>
       </nav>
 
     </div>

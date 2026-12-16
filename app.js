@@ -1,5 +1,5 @@
 /* =========================================================
-   fashn — bare-bones prototype logic
+   fashn — prototype logic
    No framework, no build step. Data lives in data.js.
    ========================================================= */
 
@@ -15,6 +15,7 @@ const DEFAULT_PREFS = {
   budget: 25,
   radius: 5,
   tagScores: {},      // learned from like / skip: { "y2k": 2, "preppy": -1 }
+  saved: [],          // ids of fits the user hearted
   onboarded: false,
 };
 
@@ -28,7 +29,7 @@ const savePrefs = () => {
 
 /* ---------- daily rotation + "learning" ---------- */
 
-// Whole days since 1970: changes once per day, used to rotate fits.
+// Whole days since 1970 in local time: changes once per day, used to rotate fits.
 const dayNumber = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
 
 // Score a fit against what we know about the user.
@@ -45,9 +46,12 @@ function scoreFit(fit) {
 // Rank all fits for the user, then rotate through the ranking by day.
 // `offset` lets "show another" step through without changing the date.
 let offset = 0;
+function ranked() {
+  return [...FITS].sort((a, b) => scoreFit(b) - scoreFit(a));
+}
 function todaysFit() {
-  const ranked = [...FITS].sort((a, b) => scoreFit(b) - scoreFit(a));
-  return ranked[(dayNumber() + offset) % ranked.length];
+  const list = ranked();
+  return list[(dayNumber() + offset) % list.length];
 }
 
 function learn(fit, delta) {
@@ -57,19 +61,28 @@ function learn(fit, delta) {
 
 /* ---------- helpers ---------- */
 
-const fmtDate = () =>
-  new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toLowerCase();
-
+// "baggy denim" -> "Baggy denim", "y2k" -> "Y2K"
+const nice = (s) => (s[0].toUpperCase() + s.slice(1)).replace(/y2k/i, "Y2K");
+const fmtDate = (opts) => new Date().toLocaleDateString("en-US", opts);
 const cheapest = (item) => Math.min(...item.finds.map((f) => f.price));
+const fitTotal = (fit) => fit.items.reduce((sum, it) => sum + cheapest(it), 0);
 
-// Builds a background style that crops one item out of the flat-lay.
+// Background style that crops one item out of the flat-lay, centred on its pin.
 function cropStyle(fit, item, size) {
-  const z = item.zoom;
-  const w = size * z;              // rendered image width
-  const h = w * (2000 / 1125);     // rendered image height (all sample images are 1125x2000)
+  const w = size * item.zoom;      // rendered image width
+  const h = w * (2000 / 1125);     // rendered image height (sample images are 1125x2000)
   const x = size / 2 - (item.pin.x / 100) * w;
   const y = size / 2 - (item.pin.y / 100) * h;
   return `background-image:url(${fit.image});background-size:${w}px ${h}px;background-position:${x}px ${y}px`;
+}
+
+// Small toast that floats up from a button.
+function pop(el, text) {
+  const n = document.createElement("span");
+  n.className = "pop";
+  n.textContent = text;
+  el.appendChild(n);
+  setTimeout(() => n.remove(), 1000);
 }
 
 /* ---------- navigation ---------- */
@@ -82,25 +95,35 @@ function go(view) {
   render(view);
 }
 
-$$(".tabs button").forEach((b) => b.addEventListener("click", () => go(b.dataset.go)));
+$$("[data-go]").forEach((b) => b.addEventListener("click", () => go(b.dataset.go)));
 
 function render(view) {
-  if (view === "today") renderToday();
-  if (view === "thrift") renderThrift();
-  if (view === "widget") renderWidgets();
+  const fit = todaysFit();
+  document.documentElement.style.setProperty("--tint", fit.tint || "#ece8e3");
+  if (view === "today") renderToday(fit);
+  if (view === "thrift") renderThrift(fit);
+  if (view === "widget") renderWidgets(fit);
   if (view === "style") renderStyle();
 }
 
 /* ---------- 1. style quiz ---------- */
 
+function setFill(input) {
+  const pct = ((input.value - input.min) / (input.max - input.min)) * 100;
+  input.style.setProperty("--fill", pct + "%");
+}
+
 function renderStyle() {
+  $("#style-step").textContent = prefs.onboarded ? "Your preferences" : "Let's get started";
+  $("#save-style").textContent = prefs.onboarded ? "Save changes" : "Continue";
+
   $("#vibe-chips").innerHTML = VIBES.map(
-    (v, i) => `<button class="chip ${prefs.vibes.includes(v) ? "on" : ""}" style="--r:${(i % 3) - 1}deg">${v}</button>`
+    (v) => `<button class="chip ${prefs.vibes.includes(v) ? "on" : ""}" data-v="${v}">${nice(v)}</button>`
   ).join("");
   $$("#vibe-chips .chip").forEach((c) =>
     c.addEventListener("click", () => {
       c.classList.toggle("on");
-      const v = c.textContent;
+      const v = c.dataset.v;
       prefs.vibes = c.classList.contains("on") ? [...prefs.vibes, v] : prefs.vibes.filter((x) => x !== v);
     })
   );
@@ -119,13 +142,13 @@ function renderStyle() {
     const input = $("#" + key);
     input.value = prefs[key];
     $(`#${key}-out`).textContent = prefs[key];
+    setFill(input);
     input.oninput = () => {
       prefs[key] = Number(input.value);
       $(`#${key}-out`).textContent = input.value;
+      setFill(input);
     };
   }
-
-  $("#save-style").textContent = prefs.onboarded ? "save changes" : "build my closet →";
 }
 
 $("#save-style").addEventListener("click", () => {
@@ -137,61 +160,87 @@ $("#save-style").addEventListener("click", () => {
 
 /* ---------- 2. today's fit ---------- */
 
-function renderToday() {
-  const fit = todaysFit();
-  $("#today-date").textContent = fmtDate();
-  $("#fit-vibe").textContent = fit.vibe;
+function renderToday(fit) {
+  $("#today-date").textContent = fmtDate({ weekday: "long", month: "short", day: "numeric" });
+  $("#fit-vibe").textContent = nice(fit.vibe);
+  $("#fit-count").textContent = `${ranked().indexOf(fit) + 1} / ${FITS.length}`;
   $("#fit-img").src = fit.image;
+  $("#fit-total").textContent = "$" + fitTotal(fit);
+  $("#like-btn").classList.toggle("on", prefs.saved.includes(fit.id));
 
-  // numbered stickers on the collage
-  $$(".pin", $("#stage")).forEach((p) => p.remove());
+  // hotspots on the photo
+  $$(".spot, .spot-label", $("#stage")).forEach((el) => el.remove());
   fit.items.forEach((item, i) => {
-    const pin = document.createElement("button");
-    pin.className = "pin";
-    pin.textContent = i + 1;
-    pin.style.left = item.pin.x + "%";
-    pin.style.top = item.pin.y + "%";
-    pin.title = item.name;
-    pin.onclick = () => openThriftFor(i);
-    $("#stage").appendChild(pin);
+    const spot = document.createElement("button");
+    spot.className = "spot";
+    spot.style.left = item.pin.x + "%";
+    spot.style.top = item.pin.y + "%";
+    spot.setAttribute("aria-label", item.name);
+    spot.onclick = (e) => { e.stopPropagation(); toggleLabel(spot, item, i); };
+    $("#stage").appendChild(spot);
   });
 
-  // handwritten list under the collage
-  $("#item-list").innerHTML = fit.items
+  // item carousel
+  $("#item-row").innerHTML = fit.items
     .map(
-      (item, i) => `<li data-i="${i}">
-        <span class="num">${i + 1}</span>
-        <span class="scrawl">${item.name}</span>
-        <span class="price">from $${cheapest(item)}</span>
-      </li>`
+      (item, i) => `<button class="item-card" data-i="${i}">
+        <div class="thumb" style="${cropStyle(fit, item, 132)}"></div>
+        <div class="name">${nice(item.name)}</div>
+        <div class="from">from <b>$${cheapest(item)}</b></div>
+      </button>`
     )
     .join("");
-  $$("#item-list li").forEach((li) => li.addEventListener("click", () => openThriftFor(+li.dataset.i)));
+  $$("#item-row .item-card").forEach((c) => c.addEventListener("click", () => openThriftFor(+c.dataset.i)));
 
   $("#rotation-note").textContent =
-    offset === 0 ? "new fit drops tomorrow at 6am" : `alt pick #${offset} · today's pick is still saved`;
+    offset === 0 ? "A new fit drops tomorrow at 6am." : "Browsing alternates · today's pick is still saved.";
 }
 
-$("#next-btn").addEventListener("click", () => { offset++; renderToday(); $(".views").scrollTop = 0; });
+// Tap a hotspot: show a label pill above it; tap the label to see thrift finds.
+function toggleLabel(spot, item, i) {
+  const wasOpen = spot.classList.contains("open");
+  $$(".spot", $("#stage")).forEach((s) => s.classList.remove("open"));
+  $(".spot-label", $("#stage"))?.remove();
+  if (wasOpen) return;
+  spot.classList.add("open");
+  const label = document.createElement("button");
+  label.className = "spot-label";
+  label.style.left = Math.min(Math.max(item.pin.x, 24), 76) + "%";
+  label.style.top = item.pin.y + "%";
+  label.innerHTML = `${nice(item.name)} <small>$${cheapest(item)} →</small>`;
+  label.onclick = (e) => { e.stopPropagation(); openThriftFor(i); };
+  $("#stage").appendChild(label);
+}
+$("#hero").addEventListener("click", () => {
+  $$(".spot", $("#stage")).forEach((s) => s.classList.remove("open"));
+  $(".spot-label", $("#stage"))?.remove();
+});
+
+$("#next-btn").addEventListener("click", () => { offset++; render("today"); $(".views").scrollTop = 0; });
+$("#shop-btn").addEventListener("click", (e) => { e.stopPropagation(); go("thrift"); });
+
 $("#like-btn").addEventListener("click", (e) => {
-  learn(todaysFit(), +1);
-  pop(e.currentTarget, "saved!");
-});
-$("#skip-btn").addEventListener("click", (e) => {
-  learn(todaysFit(), -1);
-  pop(e.currentTarget, "noted");
-  offset++;
-  renderToday();
+  e.stopPropagation();
+  const fit = todaysFit();
+  const btn = e.currentTarget;
+  if (prefs.saved.includes(fit.id)) {
+    prefs.saved = prefs.saved.filter((id) => id !== fit.id);
+    btn.classList.remove("on");
+    savePrefs();
+  } else {
+    prefs.saved.push(fit.id);
+    btn.classList.add("on");
+    learn(fit, +1);
+    pop(btn, "Saved");
+  }
 });
 
-// tiny "saved!" note that floats up from a button
-function pop(el, text) {
-  const n = document.createElement("span");
-  n.className = "pop scrawl";
-  n.textContent = text;
-  el.appendChild(n);
-  setTimeout(() => n.remove(), 900);
-}
+$("#skip-btn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  learn(todaysFit(), -1);
+  pop(e.currentTarget, "Got it");
+  setTimeout(() => { offset++; render("today"); }, 350);
+});
 
 /* ---------- 3. thrift finds ---------- */
 
@@ -201,11 +250,10 @@ function openThriftFor(i) {
   go("thrift");
 }
 
-function renderThrift() {
-  const fit = todaysFit();
-  $("#thrift-radius").textContent = `within ${prefs.radius} mi · under $${prefs.budget}`;
+function renderThrift(fit) {
+  $("#thrift-meta").textContent = `Within ${prefs.radius} mi · under $${prefs.budget}`;
 
-  // store pins on the sketch map
+  // store pins on the placeholder map
   $$(".store-pin", $("#map")).forEach((p) => p.remove());
   Object.values(STORES)
     .filter((s) => s.miles <= prefs.radius)
@@ -214,7 +262,7 @@ function renderThrift() {
       p.className = "store-pin";
       p.style.left = s.map.x + "%";
       p.style.top = s.map.y + "%";
-      p.innerHTML = `<b>●</b> ${s.name}`;
+      p.textContent = s.name;
       $("#map").appendChild(p);
     });
 
@@ -224,21 +272,23 @@ function renderThrift() {
         .map((f) => ({ ...f, ...STORES[f.store] }))
         .filter((f) => f.miles <= prefs.radius && f.price <= prefs.budget)
         .sort((a, b) => a.miles - b.miles);
-      return `<article class="find-card ${i === focusItem ? "focus" : ""}" id="find-${i}" style="--r:${i % 2 ? 0.8 : -0.8}deg">
-        <div class="polaroid"><div class="crop" style="${cropStyle(fit, item, 76)}"></div></div>
-        <div class="find-body">
-          <h3 class="scrawl">${i + 1}. ${item.name}</h3>
-          ${
-            finds.length
-              ? finds.map((f) => `<div class="listing">
-                    <span>${f.name}</span>
-                    <span class="dots"></span>
-                    <span>${f.miles} mi</span>
-                    <span class="price">$${f.price}</span>
-                  </div>`).join("")
-              : `<p class="type-note">nothing nearby yet — widen your radius or budget</p>`
-          }
+      return `<article class="find-card ${i === focusItem ? "focus" : ""}" id="find-${i}">
+        <div class="find-head">
+          <div class="thumb" style="${cropStyle(fit, item, 56)}"></div>
+          <div>
+            <h3>${nice(item.name)}</h3>
+            <p>${finds.length ? `${finds.length} nearby · from $${Math.min(...finds.map((f) => f.price))}` : "None nearby yet"}</p>
+          </div>
         </div>
+        ${
+          finds.length
+            ? finds.map((f) => `<div class="listing">
+                  <span class="store">${f.name}</span>
+                  <span class="dist">${f.miles} mi</span>
+                  <span class="price">$${f.price}</span>
+                </div>`).join("")
+            : `<p class="empty">Try a bigger radius or budget in Style.</p>`
+        }
       </article>`;
     })
     .join("");
@@ -251,13 +301,11 @@ function renderThrift() {
 
 /* ---------- 4. widgets ---------- */
 
-function renderWidgets() {
-  const fit = todaysFit();
+function renderWidgets(fit) {
   $$(".widget .w-img").forEach((img) => (img.src = fit.image));
-  $("#widget-md .w-date").textContent = fmtDate();
-  $("#widget-md .w-items").innerHTML = fit.items.slice(0, 3).map((it) => `<li>${it.name}</li>`).join("");
-  const total = fit.items.reduce((sum, it) => sum + cheapest(it), 0);
-  $("#widget-md .w-thrift").textContent = `full fit thrifted ≈ $${total}`;
+  $(".w-md .w-date").textContent = fmtDate({ weekday: "short", month: "short", day: "numeric" });
+  $(".w-md .w-items").innerHTML = fit.items.slice(0, 3).map((it) => `<li>${nice(it.name)}</li>`).join("");
+  $(".w-md .w-total").textContent = `Full fit ≈ $${fitTotal(fit)} thrifted`;
 }
 
 // tapping a widget "opens the app"
@@ -265,8 +313,10 @@ $$(".widget").forEach((w) => w.addEventListener("click", () => go("today")));
 
 /* ---------- boot ---------- */
 
-setInterval(() => {
+const tick = () => {
   $("#clock").textContent = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(/ [AP]M/, "");
-}, 1000);
+};
+tick();
+setInterval(tick, 10000);
 
 go(prefs.onboarded ? "today" : "style");

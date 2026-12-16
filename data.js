@@ -19,7 +19,7 @@ const STORES = {
   soul:  { name: "Old Soul Vintage",   miles: 4.3, map: { x: 18, y: 78 } },
 };
 
-// Each fit = one flat-lay image + the items in it.
+// Each fit = one flat-lay image (white background) + the items in it.
 //   pin:  where to drop the numbered sticker on the image (x/y in %)
 //   zoom: how far to zoom in when cropping a thumbnail of the item
 //   finds: secondhand listings for something similar nearby
@@ -27,6 +27,7 @@ const FITS = [
   {
     id: "fit-1",
     image: "assets/fit-1.webp",
+    tint: "#ede6de",          // card background colour behind this fit
     vibe: "baggy denim",
     tags: ["baggy denim", "y2k", "vintage sport"],
     items: [
@@ -47,6 +48,7 @@ const FITS = [
   {
     id: "fit-2",
     image: "assets/fit-2.webp",
+    tint: "#e2e7ed",
     vibe: "skater",
     tags: ["skater", "y2k", "baggy denim", "grunge"],
     items: [
